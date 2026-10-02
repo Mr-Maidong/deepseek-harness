@@ -103,6 +103,8 @@ kind: "package-reference"
 
 服务器连接断开时——例如本地服务器进程崩溃——插件会以从 500 ms 起逐次翻倍、上限 30 s 的延迟自动重连，并刷新工具集；重连进度在日志中可见。中断期间最后已知的工具仍会列出，但对它们的调用会失败，直到服务器恢复。远程服务器不再接受该连接的会话时（例如服务器重启之后），插件按同样方式重连：被服务器拒绝的调用没有执行，重连后会重发一次；重连开始时仍在等待应答的调用失败且不会重发，之后的调用使用新会话。连续失败十次后，该服务器的工具会被移除，重连停止，直到你重载配置或重启 harness；服务器持续连接一段时间后，该计数会重置。设置 `reconnect.enabled: false` 可禁用自动重连——此时工具在断开后仍会列出，但调用失败，直到你重载。编辑配置项会在原地重载服务器连接，未变的名称保持不变。
 
+关闭或重新配置条目——以及替换丢失的连接——也会结束该连接打开的 Streamable HTTP 会话，因此一次只服务一个会话的服务器在你禁用再重新启用该条目后会重新接受它。拒绝释放的服务器（HTTP `405`）会保留其会话直到服务器将其过期，释放失败会记录日志，但不会导致重载失败。
+
 <a id="on-demand-tool-loading"></a>
 ### 按需加载工具
 
@@ -156,7 +158,7 @@ kind: "package-reference"
 | [`src/server-context.ts`](src/server-context.ts) | 资源提供方注册与字面服务器指令 |
 | [`src/tools.ts`](src/tools.ts) | 工具桥接：发现、命名、注册交换、执行、图片投影 |
 | [`src/tool-loading.ts`](src/tool-loading.ts) | 按需加载：加载器工具及其作为 `guidance` 的提示词目录，以及各 agent 已加载的工具 |
-| [`src/transport.ts`](src/transport.ts) | 传输工厂：带清洗环境的 stdio spawn、Streamable HTTP |
+| [`src/transport.ts`](src/transport.ts) | 传输工厂：带清洗环境的 stdio spawn、Streamable HTTP、服务端会话释放 |
 | [`src/status.ts`](src/status.ts) | 以 Fiber 为键的状态单元，保留最终清理结果 |
 | [`src/probe.ts`](src/probe.ts) | 一次性探测：连接、取身份、列工具、关闭——不注册任何东西 |
 | [`src/deadline.ts`](src/deadline.ts) | 启动、探测、操作与清理预算共用的结算截止器 |

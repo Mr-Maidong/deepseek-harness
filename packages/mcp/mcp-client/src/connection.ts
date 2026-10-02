@@ -205,6 +205,14 @@ export function startConnection(
   }
 
   async function close(record: Generation, reason?: Error): Promise<boolean> {
+    // Release the server-side session first: the close aborts the request that
+    // would carry the release. A refused release is reported, not fatal — the
+    // local transport still closes and the next attempt may settle the session.
+    try {
+      await record.wire.releaseServerSession()
+    } catch (error) {
+      ctx.logger.warn(`${label}: could not release the server session: ${diagnostic(error, 'session release')}`)
+    }
     const result = await record.wire.close(reason)
     if (!result.closeConfirmed || result.cleanupError !== undefined) closureFailure ??= result
     status.recordClosure(closureFailure ?? result)

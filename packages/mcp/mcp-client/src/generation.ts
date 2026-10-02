@@ -3,7 +3,7 @@
 import type { AuthProvider, Client, FetchLike, Transport } from '@modelcontextprotocol/client'
 import { withDeadline } from './deadline.ts'
 import { McpLocalError } from './diagnostic.ts'
-import { createTransport } from './transport.ts'
+import { createTransport, terminateSession } from './transport.ts'
 import type { Config } from './index.ts'
 import type { McpCloseResult } from './types.ts'
 
@@ -86,6 +86,20 @@ export class McpGeneration {
       void task.then(resolve, reject).finally(() => { signal.removeEventListener('abort', abort) })
     })
     return timeoutMs === undefined ? interrupted : withDeadline(interrupted, timeoutMs, 'MCP operation timed out')
+  }
+
+  /**
+   * Release the server-side session this transport opened, when it opened one.
+   *
+   * A Streamable HTTP session outlives the transport that created it, so the
+   * release must run before {@link close}: closing aborts the request that would
+   * carry it. A server that binds one Protocol instance to its session keeps
+   * refusing the next handshake until the release arrives, which makes an entry
+   * that was disabled and re-enabled unusable.
+   * @returns completion of the termination request; transports that own no session resolve without one.
+   */
+  releaseServerSession(): Promise<void> {
+    return terminateSession(this.transport)
   }
 
   /**

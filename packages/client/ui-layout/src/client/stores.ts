@@ -1,17 +1,17 @@
 /**
  * Root-owned frame measurement, panel preferences, and presentation reports.
- * The registration supplies a fresh store, binds its actions to ctx.layout,
- * and saves its width preferences.
+ * The registration supplies a fresh store and binds its actions to ctx.layout.
+ *
+ * Only the two dragged widths are persisted (preferences.ts); the rest of this
+ * state is a live measurement or a report from the right panel's occupant.
  */
-import { defineStore, type EngineStoreHandle, type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { defineStore, type EngineStoreHandle, type EngineStoreInstance } from '@deepseek-ai/dsh-client-store'
+import { readPanelWidths, writePanelWidths } from './preferences.ts'
 import type { MainPanelId } from './service.ts'
 import {
   clampWidth, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN,
   SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MAX, SIDEBAR_MIN,
 } from './columns.ts'
-
-/** localStorage key of the saved sidebar and right panel widths. */
-export const LAYOUT_WIDTHS_STORAGE_KEY = 'dsh.layout.widths'
 
 /**
  * Layout preferences. Only the sidebar and right panel widths survive a
@@ -74,31 +74,6 @@ type LayoutActions = {
   closeRightbar: (draft: LayoutState, instant?: boolean) => void
 }
 
-/** The width preferences saved across reloads. */
-type LayoutWidths = Pick<LayoutInfo, 'sidebar' | 'rightbar'>
-
-/** Read one finite number member of an unvalidated saved value. */
-function savedWidth(saved: unknown, key: keyof LayoutWidths): number | undefined {
-  if (typeof saved !== 'object' || saved === null) return undefined
-  const width: unknown = Reflect.get(saved, key)
-  return typeof width === 'number' && Number.isFinite(width) ? width : undefined
-}
-
-/**
- * Restore saved widths into their drag ranges. A missing or invalid member
- * keeps its default. A saved closed sidebar (0) restores the default width,
- * as reopening does; the right panel's 70% ceiling applies against the frame
- * at render time.
- */
-function restoreWidths(saved: unknown): LayoutWidths {
-  const sidebar = savedWidth(saved, 'sidebar')
-  const rightbar = savedWidth(saved, 'rightbar')
-  return {
-    sidebar: sidebar === undefined || sidebar <= 0 ? SIDEBAR_DEFAULT : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX),
-    rightbar: rightbar === undefined ? null : Math.max(RIGHTBAR_MIN, Math.round(rightbar)),
-  }
-}
-
 /**
  * Create the layout panel store handle. For the sidebar the preference IS the
  * width, so closing it forgets its drag width — reopening restores the contract
@@ -106,25 +81,29 @@ function restoreWidths(saved: unknown): LayoutWidths {
  * and keeps that px preference across resizes and close. Drag writes clamp to
  * the current frame's range. Narrow sidebar toggles change only the expansion
  * override; opening the right panel clears that override.
- * @param saved - widths previously written by {@link saveLayoutWidths}, unvalidated; omitted starts from the defaults.
  * @returns the store handle (spec + type + identity + factory in one).
  */
-export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutState, LayoutActions>  {
-  const widths = restoreWidths(saved)
+export function createLayoutStore(): EngineStoreHandle<LayoutState, LayoutActions> {
   const handle = defineStore({
-    init: (): LayoutState => ({
-      panelInfo: { activePanelId: null },
-      layoutInfo: {
-        sidebar: widths.sidebar,
-        viewportWidth: window.innerWidth,
-        narrowExpanded: false,
-        rightbar: widths.rightbar,
-        rightbarShown: false,
-        rightbarTrack: false,
-        rightbarFullscreen: false,
-        rightbarInstant: false,
-      },
-    }),
+    init: (): LayoutState => {
+      // The window's inner width is the first frame measurement, so the stored
+      // right-panel width is clamped against the frame it will actually open in.
+      const viewportWidth = window.innerWidth
+      const stored = readPanelWidths(viewportWidth)
+      return {
+        panelInfo: { activePanelId: null },
+        layoutInfo: {
+          sidebar: stored?.sidebar ?? SIDEBAR_DEFAULT,
+          viewportWidth,
+          narrowExpanded: false,
+          rightbar: stored?.rightbar ?? null,
+          rightbarShown: false,
+          rightbarTrack: false,
+          rightbarFullscreen: false,
+          rightbarInstant: false,
+        },
+      }
+    },
     actions: {
       selectPanel: (d, panelId: MainPanelId | null) => {
         d.panelInfo.activePanelId = panelId
@@ -181,31 +160,25 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
       },
     },
   })
-  return handle
-}
-
-/**
- * Write a layout instance's sidebar and right panel widths whenever either
- * changes, including on every frame of a drag. The right panel's first-open
- * default (45% of the frame) stays unsaved, so a later reload computes it from
- * the frame at that time; only widths the panel takes after that are saved.
- * @param instance - the live layout store instance.
- * @param target - persisted store that receives `{ sidebar, rightbar }`.
- * @returns a disposer that stops saving.
- */
-export function saveLayoutWidths(instance: ObservableSnapshot<LayoutState>, target: SnapshotStore<unknown>): () => void {
-  const initial = instance.getSnapshot().layoutInfo
-  // The in-memory right panel width before the current change; null until the first opening.
-  let rightbar = initial.rightbar
-  let saved: LayoutWidths = { sidebar: initial.sidebar, rightbar: initial.rightbar }
-  return instance.subscribe(() => {
-    const next = instance.getSnapshot().layoutInfo
-    // Filling null with the first-open default is not a resize.
-    const resized = rightbar !== null && next.rightbar !== rightbar
-    const widths = { sidebar: next.sidebar, rightbar: resized ? next.rightbar : saved.rightbar }
-    rightbar = next.rightbar
-    if (widths.sidebar === saved.sidebar && widths.rightbar === saved.rightbar) return
-    saved = widths
-    target.set(saved)
-  })
+  // Persistence attaches per instance, after the store's own init has read the
+  // stored widths back. Writes are debounced by value comparison rather than by
+  // time: a window resize repaints the frame's measurement on every frame, and
+  // none of those updates may touch storage.
+  const persistWidths = (instance: EngineStoreInstance<LayoutState, LayoutActions>): void => {
+    let last: { sidebar: number; rightbar: number | null } | null = null
+    instance.subscribe(() => {
+      const { sidebar, rightbar } = instance.getSnapshot().layoutInfo
+      if (last !== null && last.sidebar === sidebar && last.rightbar === rightbar) return
+      last = { sidebar, rightbar }
+      writePanelWidths({ sidebar, rightbar })
+    })
+  }
+  return {
+    ...handle,
+    create(scopeKey?: string) {
+      const instance = handle.create(scopeKey)
+      persistWidths(instance)
+      return instance
+    },
+  }
 }

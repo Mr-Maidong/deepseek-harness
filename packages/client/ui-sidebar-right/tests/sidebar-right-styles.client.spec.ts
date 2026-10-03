@@ -41,3 +41,67 @@ describe('SidebarRight.module.css', () => {
     expect(panel).toMatch(/--sidebar-right-flash-to:\s*var\(--dsw-elevation-prominent\),/)
   })
 })
+
+/** Read one stylesheet by path. @param relative - path from this spec's directory. @returns the file text. */
+function read(relative: string): string {
+  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
+}
+
+/** The kit's rule for the first docked pane, as its own sheet writes it. */
+const KIT_HAIRLINE = ".tabCell[data-dockkit-host='dock'][data-dockkit-column='0'] > .tabHost"
+
+/** The fullscreen panel's override of that rule. */
+const PANEL_RESET = ".panel[data-sidebar-right-panel='fullscreen']"
+  + " :global([data-dockkit-host='dock'][data-dockkit-column='0'])"
+  + " > :global([data-dockkit-column='0'][data-dockkit-pane])"
+
+const dockkitCss = read('../../ui-dockkit/src/client/components/dockkit.module.css')
+
+/**
+ * Declarations of one exact selector, keyed by property.
+ * @param sheet - stylesheet text.
+ * @param selector - exact selector text.
+ * @returns the normalized declarations, or undefined when the selector is absent.
+ */
+function declarations(sheet: string, selector: string): Map<string, string> | undefined {
+  const withoutComments = sheet.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
+    const found = new Map<string, string>()
+    for (const part of body.split(';')) {
+      const colon = part.indexOf(':')
+      if (colon === -1) continue
+      found.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim().replace(/\s+/g, ' '))
+    }
+    return found
+  }
+  return undefined
+}
+
+/** The attribute selectors one selector lists, sorted. @param selector - selector text. @returns the `[name=value]` texts. */
+function attributes(selector: string): string[] {
+  return [...selector.matchAll(/\[[\w-]+=[^\]]+\]/g)].map(match => match[0]).sort()
+}
+
+describe('SidebarRight.module.css fullscreen docked-pane rule', () => {
+  it('clears the first docked pane’s hairline while the panel is fullscreen', () => {
+    expect(declarations(css, PANEL_RESET)?.get('border-left')).toBe('none')
+  })
+
+  it('names the pane by the attributes the kit’s own rule reads', () => {
+    // The kit's sheet draws the line through its hashed class names; this sheet
+    // cannot read them, so it repeats the cell's two attributes instead.
+    expect(declarations(dockkitCss, KIT_HAIRLINE)?.get('border-left'))
+      .toBe('0.5px solid var(--dsw-alias-border-l4)')
+    expect(attributes(PANEL_RESET)).toEqual(expect.arrayContaining(attributes(KIT_HAIRLINE)))
+    expect(PANEL_RESET).toContain(' > :global(')
+  })
+
+  it('removes the line in no other presentation', () => {
+    // Push keeps it: that edge divides the panel from the conversation.
+    const resets = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body = '']) => /border-left:\s*none/.test(body))
+      .map(([, selectorList = '']) => selectorList.trim())
+    expect(resets).toEqual([PANEL_RESET])
+  })
+})

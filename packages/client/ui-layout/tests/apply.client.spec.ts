@@ -106,16 +106,19 @@ describe('ui-layout client apply', () => {
     const registry = new ShortcutRegistry('desktop', 'macos')
     registry.register(command)
     const handle = slots.entries('root')[0]!.store as ReturnType<typeof createLayoutStore>
-    const width = () => handle.create().getSnapshot().layoutInfo.sidebar
+    const info = () => handle.create().getSnapshot().layoutInfo
     const gesture = { code: 'KeyB', meta: true, control: false, alt: false, shift: false,
       repeat: false, composing: false, defaultPrevented: false }
     const context = { region: 'editable' as const, target: null, modal: 'settings' }
     expect(registry.dispatch(gesture, context, vi.fn()).status).toBe('pass')
-    expect(width()).toBe(280)
+    expect(info().sidebarClosed).toBe(false)
     expect(registry.dispatch(gesture, { ...context, modal: null }, vi.fn()).status).toBe('handled')
-    expect(width()).toBe(0)
+    expect(info().sidebarClosed).toBe(true)
+    // Collapsing keeps the dragged width, so the reopen restores it verbatim.
+    expect(info().sidebar).toBe(280)
     expect(registry.dispatch(gesture, { ...context, modal: 'sidebar' }, vi.fn()).status).toBe('handled')
-    expect(width()).toBe(280)
+    expect(info().sidebarClosed).toBe(false)
+    expect(info().sidebar).toBe(280)
   })
 
   it('shares a pre-created instance between service actions, root rendering, and panelInfo', async () => {
@@ -130,7 +133,7 @@ describe('ui-layout client apply', () => {
     const layout = ctx.get('layout') as LayoutController
     expect(() => { layout.selectPanel('missing' as MainPanelId) }).toThrow('main panel "missing" is not registered')
     layout.toggleSidebar()
-    expect(instance.getSnapshot().layoutInfo.sidebar).toBe(0)
+    expect(instance.getSnapshot().layoutInfo.sidebarClosed).toBe(true)
     const host = rendererHost()
     expect(host.storeOf(entry, undefined)).toBe(instance)
     const panelInfo = host.root.getSnapshot().hooks.panelInfo!
@@ -143,7 +146,7 @@ describe('ui-layout client apply', () => {
     disposePanel()
     await vi.waitFor(() => { expect(panelInfo.getSnapshot()).toEqual({ activePanelId: null }) })
     expect(() => { layout.selectPanel(panelId) }).toThrow('main panel "panel-a" is not registered')
-    expect(instance.getSnapshot().layoutInfo.sidebar).toBe(0)
+    expect(instance.getSnapshot().layoutInfo.sidebarClosed).toBe(true)
     const pending = layout.beginNavigation()
     await fiber.dispose()
     expect(pending.aborted).toBe(true)

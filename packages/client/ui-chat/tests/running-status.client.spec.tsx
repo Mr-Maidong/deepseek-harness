@@ -26,14 +26,15 @@ function statusHarness(startTime?: number) {
 describe('RunningStatus', () => {
   it('waits for an open Turn start before allocating its clock', () => {
     const view = statusHarness()
-    expect(view.content()?.textContent).toBe('深度求索中')
+    // Before the Turn start time arrives the label holds its one-second floor.
+    expect(view.content()?.textContent).toBe('已运行 1秒')
+    expect(view.content()?.querySelectorAll('[data-shimmer="true"]')).toHaveLength(1)
     expect(vi.getTimerCount()).toBe(0)
     view.set(1_000)
-    expect(view.content()?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
-    expect(view.content()?.querySelectorAll('[data-shimmer="true"]')).toHaveLength(1)
+    expect(view.content()?.textContent).toBe('已运行 4秒')
     expect(vi.getTimerCount()).toBe(1)
     view.set()
-    expect(view.content()?.textContent).toBe('深度求索中')
+    expect(view.content()?.textContent).toBe('已运行 1秒')
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -43,15 +44,15 @@ describe('RunningStatus', () => {
     const status = view.getByRole('status')
     const initialText = content?.textContent
     act(() => { vi.advanceTimersByTime(2_000) })
-    expect(content?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(content?.textContent).toMatch(/^已运行 \d+秒$/)
     expect(content?.textContent).not.toBe(initialText)
     view.set(7_000)
     expect(view.content()).toBe(content)
-    expect(content?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(content?.textContent).toMatch(/^已运行 \d+秒$/)
     expect(vi.getTimerCount()).toBe(1)
     const nextTurnText = content?.textContent
     act(() => { vi.advanceTimersByTime(2_000) })
-    expect(content?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(content?.textContent).toMatch(/^已运行 \d+秒$/)
     expect(content?.textContent).not.toBe(nextTurnText)
     expect(view.getByRole('status')).toBe(status)
     expect(status.textContent).toBe('深度求索中')
@@ -61,22 +62,22 @@ describe('RunningStatus', () => {
 
   it('keeps the duration nonnegative when the start is ahead of the local clock', () => {
     const view = statusHarness(6_000)
-    expect(view.content()?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(view.content()?.textContent).toBe('已运行 1秒')
     expect(view.content()?.textContent).not.toContain('-')
     act(() => { vi.advanceTimersByTime(3_000) })
-    expect(view.content()?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(view.content()?.textContent).toBe('已运行 2秒')
     expect(view.content()?.textContent).not.toContain('-')
   })
 
   it('freezes the duration while paused and resumes from the Turn start', () => {
     const view = statusHarness(1_000)
-    expect(view.content()?.textContent).toBe('深度求索中，用时 4秒 ···')
+    expect(view.content()?.textContent).toBe('已运行 4秒')
     view.set(1_000, true)
     expect(vi.getTimerCount()).toBe(0)
     act(() => { vi.advanceTimersByTime(5_000) })
-    expect(view.content()?.textContent).toBe('深度求索中，用时 4秒 ···')
+    expect(view.content()?.textContent).toBe('已运行 4秒')
     view.set(1_000)
-    expect(view.content()?.textContent).toBe('深度求索中，用时 9秒 ···')
+    expect(view.content()?.textContent).toBe('已运行 9秒')
     expect(vi.getTimerCount()).toBe(1)
   })
 })

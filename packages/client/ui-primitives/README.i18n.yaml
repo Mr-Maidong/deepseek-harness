@@ -18,8 +18,13 @@
   en: f8c98dfc44d83f20
   zh: d2bc9a303100819f
 /deepseek-ai-dsh-client-ui-primitives/use-this-package/component-catalog:
+<<<<<<< HEAD
   en: db1dd4e5933c0e3b
   zh: cd72795256ac6a29
+=======
+  en: fccbadb6b810e742
+  zh: bb72853f7e165490
+>>>>>>> aa78fbbd1dc (feat(ui-primitives,ui-chat,ui-workspace): replace the running whale with a six-cell matrix)
 /deepseek-ai-dsh-client-ui-primitives/use-this-package/controls-and-icons:
   en: c3e69c7ec55706b3
   zh: af89c17455710c55

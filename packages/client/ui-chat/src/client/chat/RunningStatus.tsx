@@ -1,9 +1,8 @@
 /** Running Turn clock isolated from the transcript's render cycle. */
 import { memo, useEffect, useState } from 'react'
-import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { RunningMatrix, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { formatRunDuration, LIVE_RUN_CLOCK_INTERVAL_MS } from './message-chrome.ts'
-import { RunningWhaleTail } from './RunningWhaleTail.tsx'
 import a11yCss from './accessibility.module.css'
 import css from './ChatView.module.css'
 
@@ -18,10 +17,11 @@ interface RunningStatusProps {
 
 /**
  * Show live elapsed time after the current Turn's content without announcing ticks.
+ * The label is present from the first frame, standing at its one-second floor
+ * until the Turn's start time arrives.
  * @param props - Current Turn start time, pause state, and localized copy.
  * @returns the blue running indicator; mount while the Session is running, or holding its slot hidden until the
- * Turn's actions row replaces it.
- */
+ * Turn's actions row replaces it. */
 export const RunningStatus = memo(function RunningStatus({ startTime, paused, holding = false, t }: RunningStatusProps) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -30,9 +30,9 @@ export const RunningStatus = memo(function RunningStatus({ startTime, paused, ho
     const timer = setInterval(() => { setNow(Date.now()) }, LIVE_RUN_CLOCK_INTERVAL_MS)
     return () => { clearInterval(timer) }
   }, [startTime, paused, holding])
-  const label = startTime === undefined ? t('chat.deepDiving') : t('chat.deepDivingFor', {
-    duration: formatRunDuration(Math.max(1000, now - startTime), t).map(part => part.text).join(''),
-  })
+  // Before the Turn's start time arrives the clock stands at its one-second
+  // floor, so the label is present from the first frame.
+  const label = `${t('chat.runningFor')}${formatRunDuration(Math.max(1000, now - (startTime ?? now)), t).map(part => part.text).join('')}`
   return (
     <div className={css.running} data-chat-running data-holding={holding ? '' : undefined} aria-hidden={holding || undefined}>
       {holding ? null : (
@@ -40,7 +40,7 @@ export const RunningStatus = memo(function RunningStatus({ startTime, paused, ho
       )}
       <span className={css.runningDivider} aria-hidden="true" />
       <span className={css.runningContent}>
-        <RunningWhaleTail />
+        <RunningMatrix />
         <TextShimmer active={!holding} className={css.runningText}>{label}</TextShimmer>
       </span>
     </div>

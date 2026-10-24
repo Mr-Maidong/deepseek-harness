@@ -183,11 +183,15 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(declarations('.listArea')?.get('min-height')).toBe('0')
   })
 
-  it('marquees a clipped session title on row hover', () => {
-    // The shared MarqueeText animates the travel and fades the clipping
-    // edges; the row's stylesheet sizes the cell and keeps it unclipped on hover.
+  it('keeps a clipped session title static on one line while the row is hovered', () => {
+    // No marquee: the title keeps its ellipsis and its cell width through the
+    // hover swap, so no scroll or fade hooks apply to it.
     expect(rowDeclarations('.sessionRow .title')?.get('flex')).toBe('1')
-    expect(rowDeclarations('.sessionRow:hover .title')?.get('text-overflow')).toBe('clip')
+    expect(rowDeclarations('.sessionRow .title')?.get('scroll-behavior')).toBeUndefined()
+    expect(rowDeclarations('.sessionRow:hover .title')).toBeUndefined()
+    expect(rowDeclarations('.sessionRow.menuOpen .title')).toBeUndefined()
+    expect(rowDeclarations('.sessionRow .title[data-scrolled]')).toBeUndefined()
+    expect(rowDeclarations('.sessionRow .title[data-clipped]')).toBeUndefined()
   })
 
   it('sizes the registered header actions by their count and leaves the header\'s own cluster as it is', () => {

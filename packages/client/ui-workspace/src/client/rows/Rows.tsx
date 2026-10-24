@@ -1,16 +1,15 @@
 /**
- * Renders Session and workspace rows (Figma 14:3080). Use the same captured actions for menu buttons and
- * right-click. Suppress hover cards while the corresponding menu is open.
- * @see [Hover cards](../../../README.md#hover-cards)
+  // A browser or desktop shell may withhold the click that activates the window, and the next
+  // click then arrives with detail 2 and fires dblclick, so rename requires a
  */
 import { useCallback, useEffect, useId, useRef, type MouseEvent } from 'react'
 import clsx from 'clsx'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
-  HoverCard, IconArchiveOutlineRegular, MarqueeText,
+  HoverCard, IconArchiveOutlineRegular,
   IconFolderCloseRegular, IconFolderOpenRegular,
   IconNewChatOutlineRegular, IconPinFillRegular,
-  IconUnarchiveOutlineRegular, relativeTime, StateDot, Tooltip, useHoverMarquee, useRowDragPreview,
+  IconUnarchiveOutlineRegular, relativeTime, StateDot, Tooltip, useRowDragPreview,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -553,13 +552,20 @@ export function SessionNodeItem({
   const menuOpen = useContextMenuOpener(opener => opener === menuOpener)
   const dragPreview = useRowDragPreview(css.dragPreview as string, DRAG_PREVIEW_PROPERTIES)
   const rowRef = useRef<HTMLDivElement>(null)
-  const titleRef = useRef<HTMLSpanElement>(null)
-  // A browser or desktop shell may withhold the click that activates the window, and the next
-  // click then arrives with detail 2 and fires dblclick, so rename requires a
+/**
+ * Workspace browser tree row components (figma Cell set 14:3080): pure presentational —
+ * all data and callbacks arrive via props. Hover swaps (time->ellipsis, action
+ * buttons) are CSS-only, and a session row's clipped title stays on one line
+ * with an ellipsis while the pointer rests on the row, never marqueeing under
+ * it. Workspace row menus share captured Workspace actions with right-click.
+ * Both row types render the shared `contextMenu.button` factory for their
+ * menu trigger.
+ * Session hover buttons use the browser's `renderSlot` for the
+ * `sidebar.workspaces.session.row.action` list. Session and Workspace
+ * hover cards are suppressed while their menu is open.
   // detail-1 press on this title since the window last lost focus.
   const renameArmed = useRef(false)
   const disarmRename = useRef(() => { renameArmed.current = false }).current
-  const marquee = useHoverMarquee(titleRef, { hold: menuOpen })
   useEffect(() => {
     if (onReveal === undefined) return
     rowRef.current?.scrollIntoView({ block: 'nearest' })
@@ -598,8 +604,6 @@ export function SessionNodeItem({
         event.preventDefault()
         onOpen(node.id)
       } }, menuOpener)}
-      onPointerEnter={marquee.onPointerEnter}
-      onPointerLeave={marquee.onPointerLeave}
       draggable={draggable}
       onDragStart={!draggable
         ? undefined
@@ -639,14 +643,13 @@ export function SessionNodeItem({
           ? <SessionStatusDots statuses={statuses} />
           : renderSlot('sidebar.session.row.leading', { sessionId: node.id }))}
       </span>
-      <MarqueeText
-        ref={titleRef}
+      <span
         className={css.title}
         onMouseDown={armRename}
         onDoubleClick={row.blank || !renamable ? undefined : requestRename}
       >
         {title}
-      </MarqueeText>
+      </span>
       {/* Blank rows have no first prompt, so neither trailing details nor
           actions for existing content are available. */}
       {!row.blank && (

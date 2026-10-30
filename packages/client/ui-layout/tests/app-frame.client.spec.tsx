@@ -149,8 +149,8 @@ function drag(handle: Element, fromX: number, toX: number): void {
 }
 
 beforeEach(() => {
-  // Dragged widths persist, so a spec that drags would otherwise start the next
-  // one from its saved width.
+  // Dragged widths and the sidebar's open state persist, so a spec that toggles
+  // would otherwise start the next one from its saved state.
   localStorage.clear()
   originalTitle = document.title
   frameWidth = 1920

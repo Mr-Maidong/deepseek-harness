@@ -630,6 +630,12 @@ export const IconFlatListOutlineRegular = productIcon('flat-list-outline', 'regu
 /** Medium IconFlatListOutline artwork with a 1.3px stroke. */
 export const IconFlatListOutlineMedium = productIcon('flat-list-outline', 'medium')
 
+/** Regular one-pixel IconTimelineListOutline artwork. */
+export const IconTimelineListOutlineRegular = productIcon('timeline-list-outline', 'regular')
+
+/** Medium IconTimelineListOutline artwork with a 1.3px stroke. */
+export const IconTimelineListOutlineMedium = productIcon('timeline-list-outline', 'medium')
+
 /** Regular one-pixel IconWorkspaceTreeOutline artwork. */
 export const IconWorkspaceTreeOutlineRegular = productIcon('workspace-tree-outline', 'regular')
 

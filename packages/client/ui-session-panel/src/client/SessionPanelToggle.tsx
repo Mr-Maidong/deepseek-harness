@@ -1,6 +1,6 @@
 /** Session header entry that shows or hides the Session panel. */
 import { useCallback, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
-import { Button, IconFlatListOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconTimelineListOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: the `useMediaQuery` standard prop merge.
 import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import { panelElementId, toggleElementId } from './element-ids.ts'
@@ -98,7 +98,7 @@ export function SessionPanelToggle({
         data-running={hasRunning ? '' : undefined}
         onClick={onToggle}
       >
-        <Collapse shown={!summarized} className={css.glyph}><IconFlatListOutlineRegular size={16} /></Collapse>
+        <Collapse shown={!summarized} className={css.glyph}><IconTimelineListOutlineRegular size={16} /></Collapse>
         {island.map(({ id, title, count }) => {
           const shownCount = count !== undefined && count > 0 ? count : undefined
           return (

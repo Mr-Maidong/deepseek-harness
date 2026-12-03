@@ -11,7 +11,7 @@
  */
 
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { Context } from '@deepseek-ai/cordis'
@@ -19,7 +19,7 @@ import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { resolveReconnectPolicy, startConnection, type ConnectionHandle, type ReconnectConfig } from '../src/connection.ts'
-import type { Config } from '../src/index.ts'
+import { Config } from '../src/index.ts'
 import { McpStatusCell } from '../src/status.ts'
 import { startStatefulHttpMcpFixture, type StatefulHttpMcpFixture } from './stateful-http-fixture.ts'
 
@@ -33,14 +33,14 @@ interface Mounted {
 }
 
 function httpConfig(url: string): Config {
-  return {
+  return Config({
     transport: 'streamable-http',
     serverName: 'stateful',
     url,
     headers: {},
     toolCallTimeoutMs: 15_000,
     failOnStartupError: false,
-  }
+  })
 }
 
 /** Start a supervisor against the fixture; automatic retries stay off unless a case needs them. */

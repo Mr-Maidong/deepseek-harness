@@ -405,7 +405,7 @@ describe('workspace browser rows', () => {
   it('keeps a clipped session title on one line, unscrolled, while the row is hovered', () => {
     const node: SessionNode = {
       id: sid('static-title'), title: 'A Session Title Long Enough To Be Clipped (1)', blank: false,
-      running: false, runningSubagentCount: 0, completed: false, updatedAt: 0,
+      running: false, runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0,
       pinned: false, archived: false,
     }
     render(
@@ -507,7 +507,7 @@ describe('workspace browser rows', () => {
     try {
       const node: SessionNode = {
         id: sid('matrix'), title: 'Working', blank: false, running: true,
-        runningSubagentCount: 0, completed: false, updatedAt: 0, pinned: false, archived: false,
+        runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0, pinned: false, archived: false,
       }
       render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
       const row = screen.getByRole('treeitem')
@@ -545,7 +545,7 @@ describe('workspace browser rows', () => {
       <SessionNodeItem
         node={{
           id: sid('done'), title: 'Finished', blank: false, running: false,
-          runningSubagentCount: 0, completed: true, updatedAt: 0, pinned: false, archived: false,
+          runningSubagentCount: 0, completed: true, failed: false, updatedAt: 0, pinned: false, archived: false,
         }}
         currentId={undefined} now={0} onOpen={vi.fn()} t={t}
       />,
@@ -557,7 +557,7 @@ describe('workspace browser rows', () => {
       <SessionNodeItem
         node={{
           id: sid('waiting'), title: 'Blocked', blank: false, pendingInteraction: 'approval',
-          running: false, runningSubagentCount: 0, completed: false, updatedAt: 0, pinned: false, archived: false,
+          running: false, runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0, pinned: false, archived: false,
         }}
         currentId={undefined} now={0} onOpen={vi.fn()} t={t}
       />,

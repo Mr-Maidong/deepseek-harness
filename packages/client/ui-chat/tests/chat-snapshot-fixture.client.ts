@@ -496,20 +496,28 @@ export function chatSnapshotFixture(input: ChatFixtureInput = {}, previous?: Cha
         && candidate.blocks.some(block => block.kind === 'text' && block.text.trim() !== ''))
       .map(assistantData)
       .at(-1) ?? null
+    const settled = (input.turnEndReasons?.get(turnNumber) ?? { kind: 'completed' }).kind === 'completed'
     const preceding = nodes.findLast((candidate) => {
       const location = candidate.location
       return (location.kind === 'turn' || location.kind === 'step')
         && location.turn.turn === turnNumber
     })
+    const lastAssistant = legacy.nodes
+      .filter((candidate): candidate is AssistantMessageNode => candidate.kind === 'assistant' && candidate.turn === turnNumber)
+      .map(assistantData)
+      .at(-1) ?? null
+    const footer = closing ?? (settled ? lastAssistant : null)
     const tokenUsage = input.turnUsages?.get(turnNumber)
     const tailData = {
       turn: turnNumber,
       seq: endSeq,
       time: turn.end?.time ?? 0,
       closing,
-      branchUnavailable: closing === null
+      footer,
+      settled,
+      branchUnavailable: footer === null
         || preceding?.kind !== 'assistant-step'
-        || (preceding.data as ReturnType<typeof assistantData>).finalNode.seq !== closing.finalNode.seq,
+        || (preceding.data as ReturnType<typeof assistantData>).finalNode.seq !== footer.finalNode.seq,
       ...tokenUsage === undefined ? {} : { tokenUsage },
     }
     dataStore.set('turn-tail', tailData)

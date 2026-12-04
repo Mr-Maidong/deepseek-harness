@@ -33,6 +33,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
   const data = node.data
   const hasLaterChatNode = useChat(snapshot =>
     (lastContent(snapshot, data.turn, true)?.anchorSeq ?? -1) > (data.closing?.finalNode.seq ?? data.seq))
+  const latestTurn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1) === data.turn)
   const endsWithResponse = useChat((snapshot) => {
     if (snapshot.timeline.turnOrder.at(-1) !== data.turn) return false
     const last = lastContent(snapshot, data.turn, false)
@@ -46,25 +47,29 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
     : undefined
   if (turn === undefined) return null
   const closing = data.closing
+  const footer = data.footer
   const owner: TurnTailOwnerProps = { turn, seq: closing?.finalNode.seq ?? data.seq, openFile }
   const tail = renderSlot('conversation.chat.turnTail', owner)
-  if (closing === null) return tail === null ? null : <div className={css.root} data-turn-tail={data.turn}>{tail}</div>
+  if (footer === null) return tail === null ? null : <div className={css.root} data-turn-tail={data.turn}>{tail}</div>
   // Interruption-frozen partials carry no messageId, so they address no
   // durable message and contribute no per-message actions.
-  const messageId = closing.finalNode.messageId
+  const messageId = footer.finalNode.messageId
   const assistantActions = messageId === undefined
     ? null
     : renderSlot('conversation.chat.assistant-actions', { messageId })
+  // A settled Turn revealed its own actions even when a tool, rather than a
+  // reply, ended it; older Turns keep the hover reveal.
+  const revealAlways = endsWithResponse || (data.settled && latestTurn)
   return (
     <div
       className={css.root}
       data-turn-tail={data.turn}
-      data-actions-reveal={endsWithResponse ? 'always' : 'hover'}
+      data-actions-reveal={revealAlways ? 'always' : 'hover'}
     >
       {tail}
       <MessageIconActions
-        text={assistantText(closing.blocks)}
-        time={closing.time}
+        text={assistantText(footer.blocks)}
+        time={footer.time}
         clock="end"
         // The branch action owns boundary resolution: it sends the real
         // turn/end seq it already has, and the Host cuts exactly there.

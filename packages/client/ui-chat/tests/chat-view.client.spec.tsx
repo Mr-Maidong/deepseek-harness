@@ -3823,6 +3823,44 @@ describe('ChatView', () => {
     expect(view.container.querySelectorAll('[data-chat-flow-kind="user"]')).toHaveLength(2)
   })
 
+  it('keeps the footer actions of a completed turn that a tool concluded without reply text', () => {
+    // `concludeTurn` ends the turn on the tool result, so no reply text follows
+    // it; the footer still owns branch and usage even though copy has nothing to write.
+    const toolOnly: AssistantMessageNode = {
+      kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1,
+      blocks: [{ kind: 'tool-call', callId: 'call-1', name: 'workbench_complete', argsRaw: '{}' }],
+    }
+    const h = makeHarness({
+      nodes: [user(1, 'finish the item'), toolOnly],
+      turnTimings: new Map([[1, { startTime: 1_000, endTime: 2_000 }]]),
+      turnEnds: new Map([[1, 3]]),
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    const footer = view.container.querySelector<HTMLElement>('[data-turn-tail="1"]')!
+    expect(footer.getAttribute('data-actions-reveal')).toBe('always')
+    expect(footer.querySelector('[data-clock="end"]')).not.toBeNull()
+    expect(within(footer).queryByRole('button', { name: '复制' })).toBeNull()
+    expect(within(footer).getByRole('button', { name: '在新对话中分支' })).toBeTruthy()
+  })
+
+  it('omits the footer actions of a turn that a tool ended without completing it', () => {
+    const toolOnly: AssistantMessageNode = {
+      kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1,
+      blocks: [{ kind: 'tool-call', callId: 'call-1', name: 'workbench_complete', argsRaw: '{}' }],
+    }
+    const h = makeHarness({
+      chat: chatSnapshotFixture({
+        nodes: [user(1, 'finish the item'), toolOnly],
+        turnTimings: new Map([[1, { startTime: 1_000, endTime: 2_000 }]]),
+        turnEnds: new Map([[1, 3]]),
+        turnEndReasons: new Map([[1, { kind: 'interrupted' }]]),
+      }),
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    const footer = view.container.querySelector<HTMLElement>('[data-turn-tail="1"]')
+    expect(footer?.querySelector('[data-clock="end"]') ?? null).toBeNull()
+  })
+
   it('the run-time label is withheld when the turn start is outside the window', () => {
     const h = makeHarness({
       nodes: [assistant(16, 'tail without trigger')],

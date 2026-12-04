@@ -1933,6 +1933,39 @@ describe('built-in conversation node Definitions', () => {
     expect(tail.branchUnavailable).toBe(true)
   })
 
+  it('describes the tool-only Assistant as the footer when a concluding tool ends the Turn', () => {
+    // `concludeTurn` closes the Turn on the tool result, so no reply text follows
+    // the call: `closing` stays null and the footer keeps the latest Assistant.
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      at(3, 'assistant/message', {
+        turn: 1,
+        step: 1,
+        message: {
+          id: 'concluding-call',
+          role: 'assistant',
+          content: [{ type: 'tool-call', id: 'conclude', name: 'workbench_complete', arguments: '{}' }],
+          source: { kind: 'model', provider: 'fake', model: 'fake' },
+        },
+      }, { surfaceOp: 'append' }),
+      at(4, 'tool/call', { turn: 1, step: 1, callId: 'conclude', name: 'workbench_complete', arguments: '{}' }),
+      at(5, 'tool/result', {
+        turn: 1,
+        step: 1,
+        message: toolResult('conclude', 'recorded'),
+      }, { surfaceOp: 'append' }),
+      at(6, 'step/end', { turn: 1, step: 1 }),
+      at(7, 'turn/end', { turn: 1, reason: { kind: 'completed' } }),
+    ])
+
+    const tail = node(snapshot(value), 'turn-tail')?.data as TurnTailChatData
+    expect(tail.closing).toBeNull()
+    expect(tail.settled).toBe(true)
+    expect(tail.footer?.finalNode.seq).toBe(3)
+    expect(tail.branchUnavailable).toBe(true)
+  })
+
   it('publishes exact Turn usage only after pagination supplies the full lifecycle window', () => {
     const value = assembler([
       at(3, 'assistant/message', {

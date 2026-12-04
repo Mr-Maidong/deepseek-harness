@@ -74,6 +74,11 @@ function tailData(context: ConversationNodeContext<TurnTailState>): TurnTailChat
     .filter((candidate): candidate is Readonly<FinalAssistantChatData> => candidate.finalNode !== undefined)
     .sort((left, right) => left.finalNode.seq - right.finalNode.seq)
   const closing = finalized.findLast(hasText) ?? null
+  // A concluding tool ends the Turn on its result, with no reply text after it.
+  // The footer still describes that Assistant so its actions row keeps copy-less
+  // branch and usage controls rather than vanishing with the reply.
+  const settled = end.event.data.reason.kind === 'completed'
+  const footer = closing ?? (settled ? finalized.at(-1) ?? null : null)
   let latestTranscriptSeq = finalized.at(-1)?.finalNode.seq
   for (const match of context.matches) {
     const event = match.event
@@ -95,7 +100,9 @@ function tailData(context: ConversationNodeContext<TurnTailState>): TurnTailChat
     seq: end.event.seq,
     time: end.event.time,
     closing,
-    branchUnavailable: closing === null || latestTranscriptSeq !== closing.finalNode.seq,
+    footer,
+    settled,
+    branchUnavailable: footer === null || latestTranscriptSeq !== footer.finalNode.seq,
     ...tokenUsage === undefined ? {} : { tokenUsage },
   }
 }

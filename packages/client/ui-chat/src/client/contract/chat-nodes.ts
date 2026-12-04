@@ -102,6 +102,15 @@ export interface TurnTailChatData {
   readonly time: number
   /** Last finalized content-bearing Assistant in this Turn. */
   readonly closing: FinalAssistantChatData | null
+  /**
+   * Assistant the footer actions describe. A Turn whose last content is a tool
+   * result — the shape a concluding tool leaves — has no content-bearing
+   * Assistant, so it falls back to the last finalized one, whose blocks may hold
+   * a tool call and no text. Null when no footer actions apply at all.
+   */
+  readonly footer: FinalAssistantChatData | null
+  /** The Turn ended `completed`, which allows {@link footer} to close a Turn without reply text. */
+  readonly settled: boolean
   /** Whether non-rendered later evidence makes the closing seq non-tail. */
   readonly branchUnavailable: boolean
   /** Exact per-Turn accounting; absent when the loaded evidence is incomplete. */

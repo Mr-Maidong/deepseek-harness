@@ -136,9 +136,6 @@ const harness = await vi.hoisted(async () => {
     minimize = vi.fn(() => { this.minimized = true })
     minimized = false
     isMinimized() { return this.minimized }
-    maximized = false
-    isMaximized() { return this.maximized }
-    readonly maximize = vi.fn(() => { this.maximized = true; this.emit('maximize') })
     visible = true
     isVisible() { return this.visible }
     enabled = true

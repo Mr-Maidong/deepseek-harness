@@ -12,6 +12,7 @@
 
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { Context } from '@deepseek-ai/cordis'
@@ -46,6 +47,7 @@ function httpConfig(url: string): Config {
 /** Start a supervisor against the fixture; automatic retries stay off unless a case needs them. */
 async function mount(fixture: StatefulHttpMcpFixture, reconnect: ReconnectConfig = { enabled: false }): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)

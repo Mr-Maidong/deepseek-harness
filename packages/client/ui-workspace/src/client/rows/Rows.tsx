@@ -1,6 +1,14 @@
 /**
-  // A browser or desktop shell may withhold the click that activates the window, and the next
-  // click then arrives with detail 2 and fires dblclick, so rename requires a
+ * Workspace browser tree row components (figma Cell set 14:3080): pure presentational —
+ * all data and callbacks arrive via props. Hover swaps (time->ellipsis, action
+ * buttons) are CSS-only, and a session row's clipped title stays on one line
+ * with an ellipsis while the pointer rests on the row, never marqueeing under
+ * it. Workspace row menus share captured Workspace actions with right-click.
+ * Both row types render the shared `contextMenu.button` factory for their
+ * menu trigger.
+ * Session hover buttons use the browser's `renderSlot` for the
+ * `sidebar.workspaces.session.row.action` list. Session and Workspace
+ * hover cards are suppressed while their menu is open.
  */
 import { useCallback, useEffect, useId, useRef, type MouseEvent } from 'react'
 import clsx from 'clsx'
@@ -564,17 +572,8 @@ export function SessionNodeItem({
   const menuOpen = useContextMenuOpener(opener => opener === menuOpener)
   const dragPreview = useRowDragPreview(css.dragPreview as string, DRAG_PREVIEW_PROPERTIES)
   const rowRef = useRef<HTMLDivElement>(null)
-/**
- * Workspace browser tree row components (figma Cell set 14:3080): pure presentational —
- * all data and callbacks arrive via props. Hover swaps (time->ellipsis, action
- * buttons) are CSS-only, and a session row's clipped title stays on one line
- * with an ellipsis while the pointer rests on the row, never marqueeing under
- * it. Workspace row menus share captured Workspace actions with right-click.
- * Both row types render the shared `contextMenu.button` factory for their
- * menu trigger.
- * Session hover buttons use the browser's `renderSlot` for the
- * `sidebar.workspaces.session.row.action` list. Session and Workspace
- * hover cards are suppressed while their menu is open.
+  // A browser or desktop shell may withhold the click that activates the window, and the next
+  // click then arrives with detail 2 and fires dblclick, so rename requires a
   // detail-1 press on this title since the window last lost focus.
   const renameArmed = useRef(false)
   const disarmRename = useRef(() => { renameArmed.current = false }).current

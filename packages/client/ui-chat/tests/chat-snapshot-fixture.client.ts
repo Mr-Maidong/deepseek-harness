@@ -502,7 +502,7 @@ export function chatSnapshotFixture(input: ChatFixtureInput = {}, previous?: Cha
       return (location.kind === 'turn' || location.kind === 'step')
         && location.turn.turn === turnNumber
     })
-    const lastAssistant = legacy.nodes
+    const lastAssistant = messages
       .filter((candidate): candidate is AssistantMessageNode => candidate.kind === 'assistant' && candidate.turn === turnNumber)
       .map(assistantData)
       .at(-1) ?? null
